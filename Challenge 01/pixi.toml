@@ -1,0 +1,10 @@
+[workspace]
+name = "aoc"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+cxx-compiler = "*"
+
+[tasks]
+solve = "bash run.sh"
