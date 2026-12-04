@@ -27,10 +27,11 @@ int part_one(const string& zeile) {
     return n;
 }
 
+int main(int argc, char* argv[]) {
+    if (argc < 2) { cerr << "Usage: " << argv[0] << " <input>\n"; return 1; }
 
-int main() {
-    ifstream in("input.txt");
-    if (!in) { cerr << "Datei nicht gefunden bitte hinzufügen\n"; return 1; }
+    ifstream in(argv[1]);
+    if (!in) { cerr << "Datei nicht gefunden\n"; return 1; }
 
     vector<string> line; //vector damti wir nicht 2 mal einlesen müssen 
     string z;
@@ -44,7 +45,7 @@ int main() {
     }
 
     cout <<"loesung teil 1:"<<endl << summ << endl;
-    cout << "loesung teil 2:" << endl<< part_one(oneline) << endl; //part 1 und 2 nutzen den selben solver da es theoretisch auch grad möglich ist das die periode 1 ist 
+    cout << "loesung teil 2:" << endl<< part_one(oneline) << endl; //part 1 und 2 nutzen den selben solver da es das selbe problem ist und verkürzungen nicht möglich sind da es theoretisch auch grad möglich ist das die periode 1 ist 
 
    
 }
