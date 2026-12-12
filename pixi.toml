@@ -8,3 +8,4 @@ cxx-compiler = "*"
 
 [tasks]
 solve = "bash run.sh"
+test = "mkdir -p build && c++ -std=c++17 -O2 11/test.cpp -o build/11_test && ./build/11_test"
