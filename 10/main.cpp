@@ -8,31 +8,31 @@
 #include <array>     
 #include <cstdint>   
 #include <unordered_map> 
-#include <chrono>    // Zeitmessung
+#include <chrono>    // Timing
 #include <cstdlib>
 using namespace std;
 typedef long long ll;
-const int INF = 50000; // effektiv unsere unendlich weit weg Distanz müsste geändert werden für größere aufgaben 
+const int INF = 50000; // Practical infinity; increase this for larger instances.
 
-//für Teil 1 und Teil 2
-struct Region {// stell die Region dar und speicher wichtige Daten von ihr
-    int H, W; // Höhe/Zeilenzahl sowie Weite/Spaltenzahl 
-    vector<string> g; // die Karte selbst 
-    vector<int> robots, shelters;      // position roboter shelter geispeichert als Feldindex = r*W + c was schnelle berechnung der nachbarn erlaubt z.b index+1 rechts 
-    vector<vector<int>> D;             // D[j][feld] kürzeste Weglänge vom Feld zum Shelter j 
-    bool wall(int p) const { return g[p / W][p % W] == '#'; } // für jedes Feld: Steht dort ein Kristall?
+// Shared by parts 1 and 2.
+struct Region { // Stores a region and its relevant data.
+    int H, W; // Number of rows and columns.
+    vector<string> g; // The map.
+    vector<int> robots, shelters; // Positions as r * W + c, which makes neighbor calculations efficient.
+    vector<vector<int>> D; // D[j][cell] is the shortest distance from cell to shelter j.
+    bool wall(int p) const { return g[p / W][p % W] == '#'; } // Is cell p a wall?
 };
 
-// Rückwärts-BFS von jedem Shelter für JEDES Feld p für Teil 1 für die Kostenmatrix, Teil 2 für die Heuristik
+// Run reverse BFS from each shelter to compute distances for the part 1 cost matrix and part 2 heuristic.
 Region setup(const vector<string>& lines) {
-    Region R; R.g = lines; R.H = lines.size(); R.W = lines[0].size();// ausfühlen des Region objects R. D wird hiernach ausgefüllt 
+    Region R; R.g = lines; R.H = lines.size(); R.W = lines[0].size(); // Initialize the region; distances are populated below.
     for (int r = 0; r < R.H; r++)
         for (int c = 0; c < R.W; c++) {
             if (lines[r][c] == '@') R.robots.push_back(r * R.W + c);
             if (lines[r][c] == 'S') R.shelters.push_back(r * R.W + c);
         }
     int m = R.shelters.size();
-    R.D.assign(m, vector<int>(R.H * R.W, INF));//ein Bfs aus von sheltern anfangs alles auf INF ausfühlen von D
+    R.D.assign(m, vector<int>(R.H * R.W, INF)); // Initialize all distances to INF before running BFS from each shelter.
     for (int j = 0; j < m; j++) {
         deque<int> q; R.D[j][R.shelters[j]] = 0; q.push_back(R.shelters[j]);
         while (!q.empty()) {
@@ -46,7 +46,7 @@ Region setup(const vector<string>& lines) {
     return R;
 }
 
-//Teil 1: Hungarian 
+// Part 1: Hungarian algorithm.
 ll hungarian(const vector<vector<ll>>& cost, int n, int m) {
     const ll BIG = LLONG_MAX / 4;
     vector<ll> u(n + 1), v(m + 1); vector<int> p(m + 1), way(m + 1);
@@ -73,14 +73,14 @@ ll hungarian(const vector<vector<ll>>& cost, int n, int m) {
 
 ll solvePart1(const Region& R) {
     int n = R.robots.size(), m = R.shelters.size();
-    vector<vector<ll>> c(n + 1, vector<ll>(m + 1, 0));// initialisirung kostenmatrix zuerst alles auf 0 mit [roboter nummer][shelter kost]
+    vector<vector<ll>> c(n + 1, vector<ll>(m + 1, 0)); // Initialize the cost matrix with zeroes, indexed by robot and shelter.
     for (int i = 0; i < n; i++)
-        for (int j = 0; j < m; j++) c[i + 1][j + 1] = R.D[j][R.robots[i]];  // Kostenmatrix ausfühlen
+        for (int j = 0; j < m; j++) c[i + 1][j + 1] = R.D[j][R.robots[i]]; // Populate the cost matrix.
     return hungarian(c, n, m);
 }
 
-//Teil 2: A* 
-typedef array<uint16_t, 16> St;           // sortierte Roboterpositionen (max. 16 Roboter)
+// Part 2: A*.
+typedef array<uint16_t, 16> St; // Sorted robot positions (maximum of 16 robots).
 
 struct Solver {
     const Region& R; int n, m;
@@ -88,46 +88,46 @@ struct Solver {
 
     
     int need; const St* cs; int matchs[16]; bool vis[16];
-    //hier weisen wir jetzt roboter shelter zu für unsere heuristik
+    // Assign robots to shelters for the heuristic.
     bool tryAssign(int i) {
         for (int j = 0; j < m; j++)
-            if (R.D[j][(*cs)[i]] <= need && !vis[j]) { //wir weisen nur dan zu wenn wir nicht über unser aktuel getestete distanz schwelle sind(need) und den shelter noch nicht betrachtet haben 
+            if (R.D[j][(*cs)[i]] <= need && !vis[j]) { // Only consider shelters within the current distance threshold that have not been visited.
                 vis[j] = true;
-                if (matchs[j] < 0 || tryAssign(matchs[j])) { matchs[j] = i; return true; }//ist der shelter frei wird der roboter zugewisen falls nicht wird geschaut ob der besetzenden roboter ihn ein anderen shelter kann 
+                if (matchs[j] < 0 || tryAssign(matchs[j])) { matchs[j] = i; return true; } // Assign this robot if the shelter is free; otherwise try to reassign its current robot.
             }
         return false;
     }
     int heur(const St& s) {
-        need = 0;//wir gehen jeder roboter und desen distancen zu jedem shelter i durch und nehmen das minimum wir nehmen dan das maximum diser minimalen distanc jedes roboter als need
+        need = 0; // Find each robot's nearest shelter, then use the largest of those distances as the initial threshold.
         for (int i = 0; i < n; i++) {
             int b = INF;
             for (int j = 0; j < m; j++) b = min(b, R.D[j][s[i]]);
             need = max(need, b);
         }
         if (need >= INF) return INF;
-        cs = &s; //setze cs für tryAssign
+        cs = &s; // Set the state used by tryAssign.
         for (;; need++) {
-            fill(matchs, matchs + 16, -1); bool ok = true;//matchs welcher shelter welcher roboter zugeordnet wirde ok wahr der versuch erfolgreich alles wird in tryAssign verwendet 
-            for (int i = 0; i < n && ok; i++) { fill(vis, vis + 16, false); ok = tryAssign(i); }//vis wurde shelter j schon ageschaut 
+            fill(matchs, matchs + 16, -1); bool ok = true; // matchs stores robot-to-shelter assignments; ok tracks whether all robots can be assigned.
+            for (int i = 0; i < n && ok; i++) { fill(vis, vis + 16, false); ok = tryAssign(i); } // Reset visited shelters before assigning each robot.
             if (ok) return need;
-            if (need >= INF) return INF; //anti endlos schleife 
+            if (need >= INF) return INF; // Prevent an endless loop.
         }
     }
 
-    // Ein Befehl d (0=runter, 1=hoch, 2=rechts, 3=links); Roboter rücken nach ("follow")
+    // A move d (0=down, 1=up, 2=right, 3=left); robots move forward ("follow").
     St step(const St& s, int d) {
-        int delta[4] = { R.W, -R.W, 1, -1 };//hier nutzen wir das wir einfach die richtung angeben können in di wir usn bewegen 
+        int delta[4] = { R.W, -R.W, 1, -1 }; // Convert the direction into a position offset.
         int dl = delta[d];
-        St cur = s; bool desc = (d == 0 || d == 2); //wir legen reinfolge der bewegung fest wir gehen davon aus das wenn zwei roboter sich nebneinander ihn die gleiche richtung gehn das sie beide ziehen können 
-        for (int k = 0; k < n; k++) {//bewegt die roboter
+        St cur = s; bool desc = (d == 0 || d == 2); // Choose movement order so adjacent robots can follow each other.
+        for (int k = 0; k < n; k++) { // Move the robots.
             int idx = desc ? n - 1 - k : k;
             int q = s[idx] + dl;
             if (R.wall(q)) continue;
             bool occ = false;
-            for (int i = 0; i < n; i++) if (cur[i] == q) { occ = true; break; }//chekt das kein roboter auf einem anderen steht 
+            for (int i = 0; i < n; i++) if (cur[i] == q) { occ = true; break; } // Check that no other robot occupies the destination.
             if (!occ) cur[idx] = q;
         }
-        sort(cur.begin(), cur.begin() + n);//sotirt die roboter reinfolge neu
+        sort(cur.begin(), cur.begin() + n); // Sort the robot positions again.
         return cur;
     }
 
@@ -140,28 +140,28 @@ struct Solver {
     };
 
     ll solve() {
-        St st; st.fill(0xFFFF); //fühlen mit unmöglichen idexen also kein roboter hier 
-        vector<int> rob = R.robots; sort(rob.begin(), rob.end());//sortirte liste der roboter position
-        for (int i = 0; i < n; i++) st[i] = rob[i];//copirt die sortirte liste nach st
-        int h0 = heur(st);//start heuristik berechnung 
+        St st; st.fill(0xFFFF); // Fill unused positions with an impossible index.
+        vector<int> rob = R.robots; sort(rob.begin(), rob.end()); // Sort the robot positions.
+        for (int i = 0; i < n; i++) st[i] = rob[i]; // Copy the sorted positions into the state.
+        int h0 = heur(st); // Compute the initial heuristic.
         vector<vector<pair<St, int>>> bk(h0 + 2);          
         unordered_map<St, int, Hs> best(1 << 16, Hs{ n });
-        bk[h0].push_back({ st, 0 }); best[st] = 0;//wir erstellen buckets die unsere order g+h haben das ist der kern so sparen wir zeit im vergleich zum bfs
+        bk[h0].push_back({ st, 0 }); best[st] = 0; // Buckets are indexed by g + h, reducing work compared with BFS.
         for (size_t F = 0; F < bk.size(); F++) {
             for (size_t k = 0; k < bk[F].size(); k++) {
                 St s = bk[F][k].first; int g = bk[F][k].second;
-                if (best[s] < g) continue;//möglich das der zustand mehrfach im bucket leigt ist unsere biseherige option besser skipen wir ihn 
-                if ((int)F == g) return g; // wenn wir eine lösung finden ist sie optimal da h consistent und admisabel ist so wir mit dem neiderigsten bucket anfangen                 
+                if (best[s] < g) continue; // Skip this state if a better path to it is already known.
+                if ((int)F == g) return g; // Consistency and admissibility make the first solution found optimal.
                 for (int d = 0; d < 4; d++) {
                     St ns = step(s, d);
-                    auto it = best.find(ns);//alle befehle testen um nachfogler zu erzeugen 
-                    if (it != best.end() && it->second <= g + 1) continue; //führt der befehl zu einem bekannte zustand verwerfen (verhindert imemr wieder ausführugn des selben zustand)
-                    int h = heur(ns); if (h >= INF) continue; //chekt ob zustand hoffnugslos ist 
-                    size_t ff = g + 1 + h; if (ff >= bk.size()) bk.resize(ff + 2); //schätzung für die neun gefunden zustände 
+                    auto it = best.find(ns); // Try each move to generate successor states.
+                    if (it != best.end() && it->second <= g + 1) continue; // Skip states already reached in fewer moves.
+                    int h = heur(ns); if (h >= INF) continue; // Skip states that cannot lead to a solution.
+                    size_t ff = g + 1 + h; if (ff >= bk.size()) bk.resize(ff + 2); // Extend the buckets for the new estimated cost.
                     best[ns] = g + 1; bk[ff].push_back({ ns, g + 1 }); 
                 }
             }
-            vector<pair<St, int>>().swap(bk[F]);//bucket leer wir geben speicher frei (h ist addmisabel und consitent wir erhalten nie kleienr buckets )
+            vector<pair<St, int>>().swap(bk[F]); // Free the bucket's memory; consistent h means lower buckets will not be revisited.
         }
         return -1;
     }
@@ -176,7 +176,7 @@ int main(int argc, char** argv) {
 
     vector<vector<string>> regs; vector<string> cur; string line;
     while (getline(f, line)) {
-        if (!line.empty() && line.back() == '\r') line.pop_back();   // Windows-Zeilenende entfernen
+        if (!line.empty() && line.back() == '\r') line.pop_back(); // Remove Windows line endings.
         if (line.empty()) { if (!cur.empty()) regs.push_back(cur), cur.clear(); }
         else cur.push_back(line);
     }
