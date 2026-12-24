@@ -1,4 +1,4 @@
-﻿#include <iostream>
+#include <iostream>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -14,29 +14,32 @@ using ld = long double;
 using ll = long long;
 
 const ld EPS = 1e-9L;
-/*wir wollen die datei als Gleichungsystem lösen da wir mit der ursprüngliche idee nicht auf X kommen.
-das Gleichungsystem wir mit gaus-jordan gelöst. 
-um etwas wenniger rechnen zu müssen nutzen wir die ursprüngliche tree ide um die anzahl an unbekanten zu reduziren 
-z.b B = A + 17, D = B + 5, 2·Z − B − D = 0 ohne union find haben wir 4 unbekannte mit union fin könne wir sie all an A hängen und erhalten 
+ /* We want to solve the file as a system of linear equations because
+  our original approach does not allow us to determine X.
+  The system of equations is solved using Gauss-Jordan elimination
+To reduce the amount of computation, we use the original tree idea 
+for exampel B = A + 17, D = B + 5, 2·Z − B − D = 0 Without Union-Find, we have 4 unknowns. With Union-Find, we can connect them all to A and obtain.
 B = A + 17
 D = A + 22, 
 2·Z − (A + 17) − (A + 22) = 0
 2·Z − A − A − 39 = 0
 2·Z − 2·A = 39
-desweiteren verwenden wir probagation heist wir die eine unbekante rausgefunden setzen wir siee gleich überall ein zusammen macht das hier für ein sehr effizienten algorhytmus
+Additionally, we use propagation, meaning that if we have
+determined an unknown, we substitute its value everywhere.
+ Together, these techniques result in a very efficient algorithm.
 */
 
 
 vector<int> parent_;
-vector<ll> offx, offy; //speichert distanc zum parent      
+vector<ll> offx, offy; // Stores the distance to the parent      
 
-int getId(unordered_map<string, int>& ids, const string& n) {//wandelt den namen in eine nummer um später wichtig für arrays dabei wird nach sichtung durch nummeriert 0,1,2 u.s.w
+int getId(unordered_map<string, int>& ids, const string& n) {// Converts the name into a number, which is useful later for array indexing.The names are assigned consecutive numbers in the order they are encountered: 0, 1, 2, and so on
     auto [it, ins] = ids.try_emplace(n, (int)ids.size());
     if (ins) { parent_.push_back(it->second); offx.push_back(0); offy.push_back(0); }
     return it->second;
 }
 
-int findRoot(int v) {// wir brauchen die distanc von einem knoten c direkt zu seinem Leader A haben aber erst z.B C-> B -> A  wir addiren jetzt die distanz von c nach b mit der von B nach A und setzen parent C A speicher es als offx/offy
+int findRoot(int v) {// We need the distance from a node C directly to its leader A, but currently only have the path C -> B -> A. We add the distance from C to B to the distance from B to A, then set A as the parent of C and store the result as offx/offy
     if (parent_[v] == v) return v;
     int p = parent_[v];
     int r = findRoot(p);
@@ -54,25 +57,25 @@ void unite(int y, int x, ll dx, ll dy) {     // Position(y) = Position(x) + (dx,
     offy[ry] = offy[x] + dy - offy[y];
 }
 
-// Datentypen 
+// Data types 
 struct At { int v; ll x, y; };
 struct Bt { int z, x, y; };
 
 struct Input {
-    unordered_map<string, int> ids; //name dan di zugeordnete id 
-    vector<At> ats; // hier merken wir uns die orte mit bereits bekanten positionen 
-    vector<Bt> betweens; //hier die die zwischen etwas leigen 
+    unordered_map<string, int> ids; // Name and its corresponding ID (Name,ID) 
+    vector<At> ats; // Keeps track of locations with already known positions 
+    vector<Bt> betweens; // Stores the locations that lie in between 
 };
 
 struct Eq {                      
     vector<pair<int, ld>> t; 
-    ld rx = 0, ry = 0; // wir haben 2·R_z − R_x − R_y = Zahl rx/ry ist die zahl verctors zweiter eintrag sind die koefiziente hir 2 -1 -1 der erste eintrag die spalten numemr(sind imemr leader)
+    ld rx = 0, ry = 0; // We have the equation 2 * R_z - R_x - R_y = constant. rx/ry are pairs, where the second entry represents the coefficient. In this case, the coefficients are 2, -1, and -1. The first entry represents the column indices (which are always leaders)
 };
 
 struct System {
-    int m = 0;                   // Anzahl Gruppen (= Unbekannte am anfang)
-    vector<int> col;             // nur für den leader gesetzt desen spalten nummer 
-    vector<Eq> eqs;              // alle gleichungen
+    int m = 0;                   // Number of groups (= unknown at the beginning)
+    vector<int> col;             // Only set for the leader; represents its column index 
+    vector<Eq> eqs;              // All equations
 };
 
 struct Known {
