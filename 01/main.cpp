@@ -6,10 +6,10 @@
 #include <string>
 
 long long teil_1(const std::unordered_map<int, int>& count) {
-    std::array<std::pair<int, int>, 3> top = {}; //wir gehen jetzt die map durch und speichern immer die top 3 elemente 
+    std::array<std::pair<int, int>, 3> top = {}; // We now iterate over the map and keep track of the top 3 elements
 
     for (const auto& entry : count) {
-        if (entry.second > top[2].second) { // wir schaun ob die anzahl der einträge größer ist als unsere top 3 wenn ja finden wir den richtigen platz
+        if (entry.second > top[2].second) { // We check whether the number of entries is greater than our top 3; if so, we find the correct position
 
 
             int i = 2;
@@ -20,16 +20,17 @@ long long teil_1(const std::unordered_map<int, int>& count) {
             }
 
             top[i] = entry;
-        }//wir wisse nicht was wir tun sollen wenn wir mehrer ids die gleichen count haben hier ist es etwas zufällig da aber nichts erwähnt wird was unsere strategie ist gehe ich davon aus das es nicht vorkommt
+        }// We don't know how to handle multiple IDs with the same count. but since no strategy is specified,
+        // We assume this case does not occur. so we pick the first one
 
         }
-    return static_cast<long long>(top[0].first) * top[1].first * top[2].first;// wir kasten es nach long long falls sehr große ids vorhanden sind 
+    return static_cast<long long>(top[0].first) * top[1].first * top[2].first;// We cast it to long long in case there are very large IDs 
 
 }
 
-long long teil_2(const std::unordered_map<int, int>& count) { //genau das selbe nur < vertauscht
+long long teil_2(const std::unordered_map<int, int>& count) { // Exactly the same, but with < swapped.
     std::array<std::pair<int, int>, 3> bottom = { };
-    bottom.fill(std::pair<int, int>(0, std::numeric_limits<int>::max()));//einzige änderung ansonsten wäre nichts kleienr wie der default count von 0
+    bottom.fill(std::pair<int, int>(0, std::numeric_limits<int>::max()));// The only change; otherwise, nothing would be smaller than the default count of 0
     for (const auto& entry : count) {
         if (entry.second < bottom[2].second) {
 
@@ -53,12 +54,12 @@ int main(int argc, char* argv[])
     const std::string pfad = (argc > 1) ? argv[1] : "input.txt";
     std::ifstream file(pfad);
 
-    if (!file.is_open()) {//fals vergesen wurde den datei pfad zu ändern
-        std::cerr << "Datei konnte nicht geöffnet werden bitte datei einfügen!\n";
+    if (!file.is_open()) {// In case the file path was not specified
+        std::cerr << "Datei konnte nicht geï¿½ffnet werden bitte datei einfï¿½gen!\n";
         return 1;
     }
 
-    std::unordered_map<int, int> count;//unorderd map ist perfekt hierfür findet sehr schnell die einträge dank hash map
+    std::unordered_map<int, int> count;// An unordered_map is perfect for this task because it finds entries very quickly using hashing
 
     int number;
     while (file >> number) {
