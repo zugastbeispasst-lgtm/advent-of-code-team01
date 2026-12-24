@@ -103,8 +103,8 @@ bool readInput(const string& file, Input& in) {
         size_t p = line.find(" is ");
         string name = line.substr(0, p);
         stringstream ss(line.substr(p + 4));
-        string w1; ss >> w1; //trent den ort und den rest und scheidet is raus 
-        int me = getId(in.ids, name); //in ids hat den namen und eine numemr die ihm zugeordnet ist wichtig für arrays
+        string w1; ss >> w1; // Separates the location from the rest and removes the "is" 
+        int me = getId(in.ids, name); // ids contains the name and its assigned ID, which is needed for array indexing
 
         if (w1 == "at") {
             string xy; ss >> xy;
@@ -119,16 +119,16 @@ bool readInput(const string& file, Input& in) {
             string from, base; ss >> from >> base;
             size_t c = w1.find(',');
             unite(me, getId(in.ids, base), stoll(w1.substr(0, c)), stoll(w1.substr(c + 1)));
-        }//hier tragen wir direkt den relativen abstand Von Ort A zu b ein z.b Position (B)= Position (A) +(17, -161)
+        }// Here we directly store the relative distance from location A to B. For example: Position(B) = Position(A) + (17, -161)
     }
     return true;
 }
 
-// 2. Gleichungen aufstellen 
+// 2. Setting up the equations 
 System buildSystem(const Input& in) {
     System s;
     int n = in.ids.size();
-    for (int v = 0; v < n; v++) findRoot(v);       // wir brauchen die distanc von einem knoten c direkt zu seinem Leader A haben aber erst z.B C-> B -> A  wir addiren jetzt die distanz von c nach b mit der von B nach A und setzen parent C A
+    for (int v = 0; v < n; v++) findRoot(v);       //We need the distance from a node C directly to its leader A, but currently only have the path C -> B -> A. We add the distance from C to B to the distance from B to A and set A as the parent of C
 
     s.col.assign(n, -1);
     for (int v = 0; v < n; v++) if (parent_[v] == v) s.col[v] = s.m++; //initalises number of groupes 
@@ -139,17 +139,17 @@ System buildSystem(const Input& in) {
         e.rx = a.x - offx[a.v];
         e.ry = a.y - offy[a.v];
         s.eqs.push_back(e);
-    } // füllt S.eq aus für die at zeilen d.h trägt die at gleichungen ein
+    } // Fills S.eq with the equations for the "at" lines
     for (auto& b : in.betweens) {
         map<int, ld> mp;                           
         mp[s.col[parent_[b.z]]] += 2;
         mp[s.col[parent_[b.x]]] -= 1;
-        mp[s.col[parent_[b.y]]] -= 1; // betrachte Z = (X + Y) / 2 ist die gleichung für in betwenn mit 2 multipliziren udn nach 0 umstellen 2·Z − X − Y = 0 das sind die koeffizienten wir berechen sie ist z.b x udn y in der selben gruppe so gilt ihr koffizient ist -2
+        mp[s.col[parent_[b.y]]] -= 1; // Consider Z = (X + Y) / 2. This is the equation for an "in between" relation. Multiplying by 2 and rearranging gives: 2 * Z - X - Y = 0. These are the coefficients we calculate. For example, if X and Y belong to the same group, their combined coefficient is -2
         Eq e;
-        for (auto& [c, k] : mp) if (fabsl(k) > EPS) e.t.push_back({ c, k });//füght die koefizienten hinzu 
-        if (e.t.empty()) continue;  // es kann sein das gleichungen sich selbs rauskürzen z.b alle ih einer grupe dafür chekt fabsl + empty          
-        e.rx = -(2 * offx[b.z] - offx[b.x] - offx[b.y]);
-        e.ry = -(2 * offy[b.z] - offy[b.x] - offy[b.y]);//berechnung der zahl rechts in der gleichung die koffizienten ob(aus mp) spiele hier keine rolle da 2·R_z − R_x − R_y  +  (2·o_z − o_x − o_y)  =  0 wobei o offset ist und R die anfürt von man sieht die o sind eigene zahlen wärend die R gleich sein können 
+        for (auto& [c, k] : mp) if (fabsl(k) > EPS) e.t.push_back({ c, k });// Adds the coefficients 
+        if (e.t.empty()) continue;  // Equations may cancel themselves out, for example, if all variables belong to the same group. Therefore, we check for an empty equation  e.rx = -(2 * offx[b.z] - offx[b.x] - offx[b.y]);
+        e.ry = -(2 * offy[b.z] - offy[b.x] - offy[b.y]);// Calculates the constant on the right-hand side of the equation.
+// The coefficients of the offsets (o) are relevant here, while the leader variables (R) may cancel each other out. 2 * R_z - R_x - R_y + (2 * o_z - o_x - o_y) = 0 The offsets (o) are individual constants, whereas the leader variables (R) may be identical 
         s.eqs.push_back(e);
     }
     return s;
