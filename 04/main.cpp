@@ -7,19 +7,23 @@ using namespace std;
 
 int part_one(const string& zeile) {
     int n = zeile.size();
-    //ursprünglich hatten wir siehe unten alls speed ab der wahr allerdings nur wirklich sinvoll für mehrer verschiedene buchstaben udn größere zeilen overhead ist fast gleich speed up und nicht sinfoll für part 2
+   /* Originally, we used the approach shown below for speed.
+ However, it only really makes sense for multiple different characters
+ and larger lines. since The overhead is almost as high as the speedup,
+*/
 
-    //die idea ist stat inteligent back tracking wo wir alle möglichen belegungen testen nutzen wir aus das uns nur die hortest sequence of instructions gesucht ist d.h 
-    //für ein gegebenen buchstaben v muss bei einer periode v? von 2 jeder zweite buchstabe v oder ? sein also cheken wir 0,2,4,... 1,3,5,.... u.s.w gibt es keine konflikte(d.h v != a mit v,a != ? und a position != v position mit a position = r+xp und v position = r+yp) mit dem ersten echten gefunden buchstaben (nicht ?) gilt das ist die gesuchte periode
+  /* The idea is, instead of intelligent backtracking,
+ where we test all possible assignments, to take advantage of the fact
+ that we are only looking for the shortest sequence of instructions.*/
     for (int p = 1; p <= n; p++) {
-        bool ok = true;//chek für wiedersprüchliche belegungen 
+        bool ok = true;// Check for conflicting assignments 
         for (int r = 0; r < p && ok; r++) {
-            char found = '?'; //merkt sich den erst gefunden echten buchstaben 
+            char found = '?'; // Remembers the first actual character found 
             for (int i = r; i < n; i += p) {
                 char c = zeile[i];
                 if (c == '?') continue;
                 if (found == '?') found = c;
-                else if (found != c) { ok = false; break; }//hier vergleichen wir und ignoriren ? mit c
+                else if (found != c) { ok = false; break; }// Here we compare the characters and ignore '?' when comparing with c
             }
         }
         if (ok) return p;
@@ -33,19 +37,19 @@ int main(int argc, char* argv[]) {
     ifstream in(argv[1]);
     if (!in) { cerr << "Datei nicht gefunden\n"; return 1; }
 
-    vector<string> line; //vector damti wir nicht 2 mal einlesen müssen 
+    vector<string> line; // Use a vector so we don't have to read the input twice 
     string z;
     while (in >> z) line.push_back(z);   
 
     long long summ = 0;
     string oneline;
-    for (const string& s : line) { //hier berechene wir die summe für part 1 und fügen direkt den einen großen strinng für part 2 zusamen 
+    for (const string& s : line) { // Here we calculate the sum for Part 1 and directly concatenate everything into one large string for Part 2
         summ += part_one(s);   
         oneline += s;
     }
 
     cout <<"loesung teil 1:"<<endl << summ << endl;
-    cout << "loesung teil 2:" << endl<< part_one(oneline) << endl; //part 1 und 2 nutzen den selben solver da es das selbe problem ist und verkürzungen nicht möglich sind da es theoretisch auch grad möglich ist das die periode 1 ist 
+    cout << "loesung teil 2:" << endl<< part_one(oneline) << endl; // Part 1 and Part 2 use the same solver because they are essentially the same problem. Shortcuts are not possible, since the period could theoretically also be 1 
 
    
 }
