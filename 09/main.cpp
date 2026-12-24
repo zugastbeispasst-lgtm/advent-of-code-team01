@@ -277,9 +277,13 @@ int main(int argc, char* argv[]) {
     std::string line;
 
     while (std::getline(input, line)) {
-        board.push_back(line);
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        if (!line.empty()) {
+            board.push_back(line);
+        }
     }
-
     while (repair(board));
 
     std::cout << "Part 1:" << std::endl
