@@ -85,13 +85,13 @@ struct Known {
 };
 
 struct Reduced {                 
-    int um = 0; // anzahl unbekanter leader
-    vector<int> ucol;  //nur unbekante leader 
-    vector<vector<ld>> A; //die matrix mit um +2 spalten 
-    vector<int> pivRow; // für jede spalte die zeile ihres pivot oder minus -1 falls es keine gibt erst bei gaus jordan verwendet 
+    int um = 0; // Number of unknown leaders
+    vector<int> ucol;  // Only unknown leaders 
+    vector<vector<ld>> A; // The matrix with two additional columns
+    vector<int> pivRow; // Stores the row of the pivot for each column, or -1 if no pivot exists. Only used during Gauss-Jordan elimination 
 };
 
-// 1. Einlesen 
+// 1. Reading input 
 bool readInput(const string& file, Input& in) {
     ifstream f(file);
     if (!f) return false;
