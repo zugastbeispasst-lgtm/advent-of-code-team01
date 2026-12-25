@@ -16,10 +16,16 @@ int main(int argc, char* argv[]) {
             throw std::runtime_error("Could not open input file: " + inputPath);
         }
 
-        // Eingabe einlesen und das Passwort für Teil zwei berechnen.
+        // Eingabe einlesen.
         const ChallengeInput input = parseInput(in);
-        const std::string password = solvePasswordPartTwo(input);
-        std::cout << "Password: " << password << '\n';
+
+        // Teil eins: Das Passwort steht direkt an den vorgegebenen Positionen.
+        const std::string passwordPartOne = solvePassword(input);
+        std::cout << "Part 1 - Password: " << passwordPartOne << '\n';
+
+        // Teil zwei: Hier kommt der vorgegebene Versatz zur Startposition dazu.
+        const std::string passwordPartTwo = solvePasswordPartTwo(input);
+        std::cout << "Part 2 - Password: " << passwordPartTwo << '\n';
     } catch (const std::exception& ex) {
         // Bei einem Fehler geben wir die Fehlermeldung aus.
         std::cerr << "Error: " << ex.what() << '\n';
